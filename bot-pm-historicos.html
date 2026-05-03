@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>BOT PM · Históricos</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0e;
+    --surface: #111318;
+    --surface2: #181c22;
+    --border: #1e242d;
+    --accent: #00e5a0;
+    --accent2: #0066ff;
+    --warn: #ff6b35;
+    --text: #d4dce8;
+    --text-dim: #5a6880;
+    --text-bright: #ffffff;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'Barlow Condensed', sans-serif;
+    --body: 'Barlow', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-badge {
+    width: 36px;
+    height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .header-badge svg { width: 20px; height: 20px; fill: #000; }
+
+  .header-info { flex: 1; }
+
+  .header-title {
+    font-family: var(--sans);
+    font-weight: 900;
+    font-size: 18px;
+    color: var(--text-bright);
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+
+  .header-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-top: 2px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Main */
+  .main { padding: 16px; max-width: 480px; margin: 0 auto; }
+
+  /* Section label */
+  .label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Upload area */
+  .upload-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 12px;
+    padding: 24px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .upload-zone:active, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(0,229,160,0.05);
+  }
+
+  .upload-zone input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+  }
+
+  .upload-text {
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text-bright);
+    margin-bottom: 4px;
+  }
+
+  .upload-hint {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+  }
+
+  /* File chips */
+  .files-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .file-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .file-icon { font-size: 18px; flex-shrink: 0; }
+
+  .file-info { flex: 1; min-width: 0; }
+
+  .file-name {
+    font-size: 13px;
+    color: var(--text-bright);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .file-size {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .file-remove {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    font-size: 16px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .file-remove:active { color: var(--warn); }
+
+  /* Textarea */
+  .context-box {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    width: 100%;
+    font-family: var(--body);
+    font-size: 14px;
+    color: var(--text-bright);
+    resize: none;
+    min-height: 100px;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .context-box::placeholder { color: var(--text-dim); }
+  .context-box:focus { border-color: var(--accent2); }
+
+  /* Tipo selector */
+  .tipo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .tipo-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+
+  .tipo-btn.active {
+    border-color: var(--accent);
+    background: rgba(0,229,160,0.08);
+  }
+
+  .tipo-btn-icon { font-size: 20px; margin-bottom: 4px; }
+
+  .tipo-btn-label {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text);
+    letter-spacing: 0.5px;
+    display: block;
+  }
+  .tipo-btn.active .tipo-btn-label { color: var(--accent); }
+
+  /* Generate button */
+  .btn-generate {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: var(--sans);
+    font-weight: 900;
+    font-size: 18px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .btn-generate:active { transform: scale(0.98); background: #00c88a; }
+  .btn-generate:disabled { background: var(--surface2); color: var(--text-dim); cursor: not-allowed; transform: none; }
+
+  /* Loading */
+  .loading-bar {
+    display: none;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .loading-bar.active { display: block; }
+  .loading-bar-inner {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    border-radius: 2px;
+    animation: loading 2s ease-in-out infinite;
+  }
+  @keyframes loading {
+    0% { width: 0%; margin-left: 0%; }
+    50% { width: 60%; margin-left: 20%; }
+    100% { width: 0%; margin-left: 100%; }
+  }
+
+  .loading-text {
+    display: none;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .loading-text.active { display: block; }
+
+  /* Result */
+  .result-card {
+    display: none;
+    background: var(--surface);
+    border: 1.5px solid var(--accent);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .result-card.visible { display: block; }
+
+  .result-header {
+    background: rgba(0,229,160,0.1);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .result-header-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+
+  .result-actions { display: flex; gap: 8px; }
+
+  .btn-icon {
+    background: rgba(0,229,160,0.15);
+    border: 1px solid rgba(0,229,160,0.3);
+    border-radius: 6px;
+    color: var(--accent);
+    cursor: pointer;
+    padding: 6px 10px;
+    font-size: 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+  .btn-icon:active { background: rgba(0,229,160,0.3); }
+
+  .result-body {
+    padding: 14px;
+  }
+
+  .result-text {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-bright);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .char-count {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 10px;
+    text-align: right;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .char-count span { 
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: bold;
+  }
+
+  .char-ok { color: var(--accent) !important; }
+  .char-warn { color: var(--warn) !important; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent);
+    color: #000;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 1px;
+    padding: 10px 20px;
+    border-radius: 30px;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 1000;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Error */
+  .error-card {
+    display: none;
+    background: rgba(255,107,53,0.1);
+    border: 1px solid var(--warn);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--warn);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .error-card.visible { display: block; }
+
+  /* History */
+  .history-section { margin-top: 8px; }
+  .history-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .history-item:active { border-color: var(--accent2); }
+  .history-meta {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .history-preview {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* Responsive bottom padding */
+  .bottom-pad { height: 40px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-badge">
+    <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+  </div>
+  <div class="header-info">
+    <div class="header-title">BOT PM</div>
+    <div class="header-sub">GERADOR DE HISTÓRICOS · BM/RS</div>
+  </div>
+  <div class="status-dot"></div>
+</div>
+
+<div class="main">
+
+  <!-- Tipo -->
+  <div class="label">TIPO DE HISTÓRICO</div>
+  <div class="tipo-grid">
+    <div class="tipo-btn active" data-tipo="ocorrencia" onclick="selectTipo(this)">
+      <div class="tipo-btn-icon">🚨</div>
+      <span class="tipo-btn-label">OCORRÊNCIA</span>
+    </div>
+    <div class="tipo-btn" data-tipo="pb" onclick="selectTipo(this)">
+      <div class="tipo-btn-icon">📍</div>
+      <span class="tipo-btn-label">PONTO BASE</span>
+    </div>
+    <div class="tipo-btn" data-tipo="transito" onclick="selectTipo(this)">
+      <div class="tipo-btn-icon">🚗</div>
+      <span class="tipo-btn-label">TRÂNSITO/AIT</span>
+    </div>
+    <div class="tipo-btn" data-tipo="abordagem" onclick="selectTipo(this)">
+      <div class="tipo-btn-icon">👤</div>
+      <span class="tipo-btn-label">ABORDAGEM</span>
+    </div>
+  </div>
+
+  <!-- Upload -->
+  <div class="label">ARQUIVOS (OPCIONAL)</div>
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" multiple accept="image/*,.pdf,.txt" onchange="handleFiles(this.files)">
+    <div class="upload-icon">📎</div>
+    <div class="upload-text">Toque para anexar</div>
+    <div class="upload-hint">FOTO · PDF · TEXTO</div>
+  </div>
+
+  <div class="files-list" id="filesList"></div>
+
+  <!-- Contexto -->
+  <div class="label">DESCREVA O FATO</div>
+  <textarea 
+    class="context-box" 
+    id="contextInput"
+    placeholder="Descreva brevemente o que aconteceu, endereço, envolvidos, veículos, objetos apreendidos..."
+    rows="5"
+  ></textarea>
+
+  <!-- Botão -->
+  <button class="btn-generate" id="btnGenerate" onclick="generate()">
+    ⚡ GERAR HISTÓRICO
+  </button>
+
+  <!-- Loading -->
+  <div class="loading-bar" id="loadingBar"><div class="loading-bar-inner"></div></div>
+  <div class="loading-text" id="loadingText">PROCESSANDO... AGUARDE</div>
+
+  <!-- Erro -->
+  <div class="error-card" id="errorCard"></div>
+
+  <!-- Resultado -->
+  <div class="result-card" id="resultCard">
+    <div class="result-header">
+      <div class="result-header-label">▸ HISTÓRICO GERADO</div>
+      <div class="result-actions">
+        <button class="btn-icon" onclick="copyResult()">COPIAR</button>
+        <button class="btn-icon" onclick="clearResult()">LIMPAR</button>
+      </div>
+    </div>
+    <div class="result-body">
+      <div class="result-text" id="resultText"></div>
+      <div class="char-count">
+        <span id="charLabel">CARACTERES</span>
+        <span id="charCount">0 / 1750</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Histórico -->
+  <div id="historySection" style="display:none">
+    <div class="divider"></div>
+    <div class="label">ÚLTIMOS GERADOS</div>
+    <div class="history-section" id="historyList"></div>
+  </div>
+
+  <div class="bottom-pad"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // State
+  let selectedTipo = 'ocorrencia';
+  let attachedFiles = [];
+  let history = JSON.parse(localStorage.getItem('pm_history') || '[]');
+
+  // Tipo selecionado
+  function selectTipo(el) {
+    document.querySelectorAll('.tipo-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    selectedTipo = el.dataset.tipo;
+  }
+
+  // Handle files
+  function handleFiles(files) {
+    for (const file of files) {
+      if (attachedFiles.length >= 5) { showToast('Máximo 5 arquivos'); break; }
+      attachedFiles.push(file);
+    }
+    renderFiles();
+  }
+
+  function renderFiles() {
+    const list = document.getElementById('filesList');
+    list.innerHTML = '';
+    attachedFiles.forEach((f, i) => {
+      const icon = f.type.startsWith('image/') ? '🖼️' : f.type === 'application/pdf' ? '📄' : '📝';
+      const size = f.size < 1024*1024 ? (f.size/1024).toFixed(0)+'KB' : (f.size/1024/1024).toFixed(1)+'MB';
+      list.innerHTML += `
+        <div class="file-chip">
+          <div class="file-icon">${icon}</div>
+          <div class="file-info">
+            <div class="file-name">${f.name}</div>
+            <div class="file-size">${size}</div>
+          </div>
+          <button class="file-remove" onclick="removeFile(${i})">✕</button>
+        </div>
+      `;
+    });
+  }
+
+  function removeFile(i) {
+    attachedFiles.splice(i, 1);
+    renderFiles();
+  }
+
+  // Drag & drop
+  const zone = document.getElementById('uploadZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+  });
+
+  // Gerar
+  async function generate() {
+    const context = document.getElementById('contextInput').value.trim();
+    if (!context && attachedFiles.length === 0) {
+      showToast('Descreva o fato ou anexe um arquivo');
+      return;
+    }
+
+    setLoading(true);
+    hideError();
+    hideResult();
+
+    try {
+      // Montar prompt de sistema
+      const systemPrompt = buildSystemPrompt();
+
+      // Montar mensagem com arquivos
+      const userContent = await buildUserContent(context);
+
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: userContent }]
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.error) throw new Error(data.error.message);
+
+      const text = data.content.find(b => b.type === 'text')?.text || '';
+      showResult(text);
+      saveHistory(text);
+
+    } catch (err) {
+      showError('Erro ao gerar: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function buildSystemPrompt() {
+    const tipoMap = {
+      ocorrencia: 'HISTÓRICO DE OCORRÊNCIA POLICIAL',
+      pb: 'HISTÓRICO DE PONTO BASE',
+      transito: 'AUTO DE INFRAÇÃO DE TRÂNSITO (AIT)',
+      abordagem: 'HISTÓRICO DE ABORDAGEM POLICIAL'
+    };
+
+    const pbExtra = selectedTipo === 'pb' ? `
+- Sempre referenciar NSv 003, OSv 013, OSv 014 e OSv 042 (Operação Cerco Fechado)
+- Duração mínima: 30 min no Av. Marechal Rondon, 20 min nos demais locais
+- Não registrar TC em delegacia, sempre via BMMob no local` : '';
+
+    const aitExtra = selectedTipo === 'transito' ? `
+- Texto inteiramente em CAIXA ALTA
+- Sem citação de artigos de lei no corpo do texto
+- Descrever infração, veículo, condutor, local e hora` : '';
+
+    return `Você é um assistente especializado em redigir históricos e narrativas para a Brigada Militar do Rio Grande do Sul.
+
+REGRAS ABSOLUTAS:
+1. SEMPRE escrever em CAIXA ALTA (letras maiúsculas)
+2. Limite máximo de 1.750 caracteres
+3. NUNCA citar artigos de lei dentro do histórico
+4. Linguagem técnica policial, objetiva e precisa
+5. Não usar abreviações que não sejam padrão BM
+6. Se objetos forem apreendidos, incluir nota "ATENÇÃO: REGISTRAR AUTO DE APREENSÃO E ALERTAR P3 VIA ALERTA POP BM"
+7. Se algemas foram usadas, justificar apenas com o motivo, sem citar Súmula Vinculante
+8. TC (Termo Circunstanciado) sempre registrado no local via BMMob, nunca em delegacia
+
+TIPO ATUAL: ${tipoMap[selectedTipo]}
+${pbExtra}${aitExtra}
+
+Retorne APENAS o texto do histórico, sem explicações ou comentários adicionais.
+Ao final, se houver algo que precise de atenção operacional, adicione em linha separada iniciando com "⚠️ ALERTA:".`;
+  }
+
+  async function buildUserContent(context) {
+    if (attachedFiles.length === 0) {
+      return `Gere o histórico com base na seguinte descrição:\n\n${context}`;
+    }
+
+    const content = [];
+
+    // Adicionar imagens
+    for (const file of attachedFiles) {
+      if (file.type.startsWith('image/')) {
+        const b64 = await fileToBase64(file);
+        content.push({
+          type: 'image',
+          source: { type: 'base64', media_type: file.type, data: b64 }
+        });
+      } else if (file.type === 'application/pdf') {
+        const b64 = await fileToBase64(file);
+        content.push({
+          type: 'document',
+          source: { type: 'base64', media_type: 'application/pdf', data: b64 }
+        });
+      } else {
+        const text = await file.text();
+        content.push({ type: 'text', text: `CONTEÚDO DO ARQUIVO "${file.name}":\n${text}` });
+      }
+    }
+
+    content.push({
+      type: 'text',
+      text: context
+        ? `Com base nos arquivos anexados e na descrição a seguir, gere o histórico:\n\n${context}`
+        : 'Com base nos arquivos anexados, gere o histórico da ocorrência.'
+    });
+
+    return content;
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // UI helpers
+  function setLoading(on) {
+    document.getElementById('loadingBar').classList.toggle('active', on);
+    document.getElementById('loadingText').classList.toggle('active', on);
+    document.getElementById('btnGenerate').disabled = on;
+    document.getElementById('btnGenerate').textContent = on ? '⏳ GERANDO...' : '⚡ GERAR HISTÓRICO';
+  }
+
+  function showResult(text) {
+    const card = document.getElementById('resultCard');
+    const el = document.getElementById('resultText');
+    const count = document.getElementById('charCount');
+    const label = document.getElementById('charLabel');
+    
+    el.textContent = text;
+    const len = text.length;
+    count.textContent = `${len} / 1750`;
+    count.className = len <= 1750 ? 'char-ok' : 'char-warn';
+    label.textContent = len <= 1750 ? 'DENTRO DO LIMITE' : '⚠️ EXCEDE O LIMITE';
+    card.classList.add('visible');
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function hideResult() {
+    document.getElementById('resultCard').classList.remove('visible');
+  }
+
+  function clearResult() {
+    hideResult();
+    document.getElementById('contextInput').value = '';
+    attachedFiles = [];
+    renderFiles();
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorCard');
+    el.textContent = msg;
+    el.classList.add('visible');
+  }
+
+  function hideError() {
+    document.getElementById('errorCard').classList.remove('visible');
+  }
+
+  function copyResult() {
+    const text = document.getElementById('resultText').textContent;
+    navigator.clipboard.writeText(text).then(() => showToast('COPIADO!'));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // Histórico local
+  function saveHistory(text) {
+    const item = {
+      id: Date.now(),
+      tipo: selectedTipo,
+      text,
+      date: new Date().toLocaleString('pt-BR')
+    };
+    history.unshift(item);
+    if (history.length > 10) history.pop();
+    localStorage.setItem('pm_history', JSON.stringify(history));
+    renderHistory();
+  }
+
+  function renderHistory() {
+    if (history.length === 0) return;
+    const section = document.getElementById('historySection');
+    const list = document.getElementById('historyList');
+    section.style.display = 'block';
+    list.innerHTML = '';
+
+    const tipoLabel = { ocorrencia: '🚨', pb: '📍', transito: '🚗', abordagem: '👤' };
+
+    history.slice(0, 5).forEach(item => {
+      list.innerHTML += `
+        <div class="history-item" onclick="loadHistory('${item.id}')">
+          <div class="history-meta">
+            <span>${tipoLabel[item.tipo] || '📋'} ${item.tipo.toUpperCase()}</span>
+            <span>${item.date}</span>
+          </div>
+          <div class="history-preview">${item.text.substring(0, 80)}...</div>
+        </div>
+      `;
+    });
+  }
+
+  function loadHistory(id) {
+    const item = history.find(h => h.id == id);
+    if (item) {
+      showResult(item.text);
+      // Set tipo
+      document.querySelectorAll('.tipo-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tipo === item.tipo);
+      });
+      selectedTipo = item.tipo;
+    }
+  }
+
+  // Init
+  renderHistory();
+</script>
+</body>
+</html>
